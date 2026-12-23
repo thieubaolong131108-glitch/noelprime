@@ -29,7 +29,6 @@
       z-index: 1;
     }
 
-    /* Nút bật/tắt nhạc Jingle Bells */
     .music-btn {
       position: fixed;
       top: 22px;
@@ -62,7 +61,6 @@
       box-shadow: 0 0 22px rgba(255, 120, 195, 0.65);
     }
 
-    /* Khung code góc trái */
     .code-editor {
       position: fixed;
       top: 10%;
@@ -135,7 +133,6 @@
       50%, 100% { opacity: 0; }
     }
 
-    /* Dòng chữ tên Vy rực sáng */
     .dedication {
       position: fixed;
       bottom: 5%;
@@ -145,7 +142,7 @@
       text-align: center;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 1.5s ease;
+      transition: opacity 1.2s ease;
     }
 
     .dedication.show {
@@ -202,54 +199,44 @@
   <canvas id="scene"></canvas>
 
   <script>
-    // ==========================================
-    // 1. BỘ PHÁT NHẠC HỘP NHẠC JINGLE BELLS (WEB AUDIO API)
-    // ==========================================
+    // 1. NHẠC JINGLE BELLS
     let audioCtx = null;
     let isPlaying = false;
     let melodyTimer = null;
     let noteIndex = 0;
 
-    // Tần số các nốt nhạc (Hz)
     const N = {
       G4: 392.00, A4: 440.00, B4: 493.88,
       C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99,
       REST: 0
     };
 
-    // Giai điệu Jingle Bells (tần số, độ dài tính theo phách)
     const jingleBells = [
-      // "Jin-gle bells, jin-gle bells, jin-gle all the way"
       [N.E5, 1], [N.E5, 1], [N.E5, 2],
       [N.E5, 1], [N.E5, 1], [N.E5, 2],
       [N.E5, 1], [N.G5, 1], [N.C5, 1.5], [N.D5, 0.5],
       [N.E5, 3], [N.REST, 1],
 
-      // "Oh what fun it is to ride in a one-horse open sleigh"
       [N.F5, 1], [N.F5, 1], [N.F5, 1.5], [N.F5, 0.5],
       [N.F5, 1], [N.E5, 1], [N.E5, 1], [N.E5, 0.5], [N.E5, 0.5],
       [N.E5, 1], [N.D5, 1], [N.D5, 1], [N.E5, 1],
       [N.D5, 2], [N.G5, 2],
 
-      // "Jin-gle bells, jin-gle bells, jin-gle all the way"
       [N.E5, 1], [N.E5, 1], [N.E5, 2],
       [N.E5, 1], [N.E5, 1], [N.E5, 2],
       [N.E5, 1], [N.G5, 1], [N.C5, 1.5], [N.D5, 0.5],
       [N.E5, 3], [N.REST, 1],
 
-      // "Oh what fun it is to ride in a one-horse open sleigh!"
       [N.F5, 1], [N.F5, 1], [N.F5, 1.5], [N.F5, 0.5],
       [N.F5, 1], [N.E5, 1], [N.E5, 1], [N.E5, 0.5], [N.E5, 0.5],
       [N.G5, 1], [N.G5, 1], [N.F5, 1], [N.D5, 1],
       [N.C5, 3], [N.REST, 1.5]
     ];
 
-    // Tạo âm thanh chuông hộp nhạc (Music Box) trong trẻo
     function playBellNote(freq, durationSec) {
       if (!audioCtx || freq === 0) return;
       const now = audioCtx.currentTime;
 
-      // Sóng chính (Sine) + Họa âm chuông (Triangle)
       const osc1 = audioCtx.createOscillator();
       const osc2 = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -258,12 +245,11 @@
       osc1.frequency.setValueAtTime(freq, now);
 
       osc2.type = 'triangle';
-      osc2.frequency.setValueAtTime(freq * 2, now); // Quãng tám cao tạo tiếng leng keng
+      osc2.frequency.setValueAtTime(freq * 2, now);
 
       const osc2Gain = audioCtx.createGain();
       osc2Gain.gain.setValueAtTime(0.14, now);
 
-      // Envelope ngân vang như hộp nhạc
       gain.gain.setValueAtTime(0.001, now);
       gain.gain.linearRampToValueAtTime(0.22, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec + 0.55);
@@ -271,4 +257,161 @@
       osc1.connect(gain);
       osc2.connect(osc2Gain);
       osc2Gain.connect(gain);
-      gain.connect(audioCtx
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + durationSec + 0.6);
+      osc2.stop(now + durationSec + 0.6);
+    }
+
+    function scheduleNextNote() {
+      if (!isPlaying) return;
+      const [freq, beats] = jingleBells[noteIndex];
+      const durationSec = beats * 0.27;
+      playBellNote(freq, durationSec);
+      noteIndex = (noteIndex + 1) % jingleBells.length;
+      melodyTimer = setTimeout(scheduleNextNote, durationSec * 1000);
+    }
+
+    const musicBtn = document.getElementById('musicBtn');
+    const musicIcon = document.getElementById('musicIcon');
+    const musicLabel = document.getElementById('musicLabel');
+
+    function startMusic() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (!isPlaying) {
+        isPlaying = true;
+        musicBtn.classList.add('playing');
+        musicIcon.textContent = '🎶';
+        musicLabel.textContent = 'Jingle Bells đang phát';
+        scheduleNextNote();
+      }
+    }
+
+    function stopMusic() {
+      isPlaying = false;
+      clearTimeout(melodyTimer);
+      musicBtn.classList.remove('playing');
+      musicIcon.textContent = '🔇';
+      musicLabel.textContent = 'Tắt nhạc';
+    }
+
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isPlaying) stopMusic();
+      else startMusic();
+    });
+
+    window.addEventListener('pointerdown', () => {
+      if (!isPlaying && !audioCtx) startMusic();
+    }, { once: true });
+
+    // 2. HIỆU ỨNG GÕ CODE
+    const codeSnippets = [
+      { num: 1, html: `<span class="comment">// Christmas Eve for Vy</span>` },
+      { num: 2, html: `<span class="keyword">const</span> tree = <span class="keyword">new</span> <span class="func">Pine</span>(<span class="string">"Vy"</span>);` },
+      { num: 3, html: `` },
+      { num: 4, html: `<span class="keyword">const</span> light = gift.<span class="func">open</span>();` },
+      { num: 5, html: `<span class="keyword">await</span> light.<span class="func">spiral</span>();` },
+      { num: 6, html: `<span class="keyword">const</span> dust = light.<span class="func">scatter</span>();` },
+      { num: 7, html: `<span class="keyword">await</span> dust.<span class="func">gather</span>();` },
+      { num: 8, html: `` },
+      { num: 9, html: `tree.<span class="func">formFrom</span>(dust);` },
+      { num: 10, html: `` },
+      { num: 11, html: `<span class="keyword">await</span> dust.<span class="func">trace</span>(ribbon);` },
+      { num: 12, html: `tree.tip = <span class="string">"♥ Vy"</span><span class="cursor"></span>` }
+    ];
+
+    const codeContainer = document.getElementById('codeContainer');
+    codeSnippets.forEach((item, index) => {
+      const div = document.createElement('div');
+      div.className = 'line';
+      div.innerHTML = `<span class="line-num">${item.num}</span><span>${item.html}</span>`;
+      codeContainer.appendChild(div);
+
+      setTimeout(() => {
+        div.classList.add('visible');
+        if (index === codeSnippets.length - 1) {
+          document.getElementById('dedication').classList.add('show');
+        }
+      }, 280 * (index + 1));
+    });
+
+    // 3. CANVAS CÂY THÔNG HIỆN NGAY LẬP TỨC
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const stars = Array.from({ length: 340 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 1.7 + 0.3,
+      alpha: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.025 + 0.008,
+      fallY: Math.random() * 0.25 + 0.05,
+      driftX: (Math.random() - 0.5) * 0.2
+    }));
+
+    const TREE_PARTICLES = 6500;
+    const treeParticles = [];
+    const palette = [
+      [255, 255, 255],
+      [255, 195, 228],
+      [255, 130, 195],
+      [255, 225, 185],
+      [255, 160, 210]
+    ];
+
+    for (let i = 0; i < TREE_PARTICLES; i++) {
+      const t = Math.pow(Math.random(), 0.82);
+      const tierWave = Math.sin(t * Math.PI * 8) * 0.15 * t;
+      const maxRadius = (t * 0.9 + tierWave);
+      const shellBias = Math.pow(Math.random(), 0.38);
+      const radius = maxRadius * shellBias;
+      const angle = Math.random() * Math.PI * 2;
+
+      const isOrnament = Math.random() < 0.045;
+      const color = palette[Math.floor(Math.random() * palette.length)];
+
+      // Khởi tạo gần vị trí cây để mở trang lên là thấy cây rực rỡ ngay
+      treeParticles.push({
+        t,
+        radius,
+        angle,
+        x: Math.cos(angle) * radius * 1.15,
+        y: t + (Math.random() - 0.5) * 0.12,
+        z: Math.sin(angle) * radius * 1.15,
+        size: isOrnament ? (Math.random() * 2.4 + 2.2) : (Math.random() * 1.8 + 0.6),
+        twinkle: Math.random() * Math.PI * 2,
+        twinkleSpeed: isOrnament ? 6 : 3.2,
+        color,
+        isOrnament,
+        hasFlare: isOrnament && Math.random() < 0.45
+      });
+    }
+
+    const RIBBON_POINTS = 620;
+    const ribbonPoints = [];
+    for (let i = 0; i < RIBBON_POINTS; i++) {
+      const t = i / RIBBON_POINTS;
+      ribbonPoints.push({
+        t,
+        angle: t * Math.PI * 10,
+        radius: t * 0.96 + 0.03
+      });
+    }
+
+    const BASE_RING_PARTICLES = 420;
+    const baseRing = Array.from({ length: BASE_RING_PARTICLES }, (_, i) =>
