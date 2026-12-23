@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas Vy 🌸</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 60%, #140812 0%, #050307 65%, #000000 100%);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-family: 'Fira Code', monospace;
+      color: #f8dce8;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Khung code giả lập góc trái như trong ảnh */
+    .code-editor {
+      position: fixed;
+      top: 12%;
+      left: 5%;
+      z-index: 2;
+      pointer-events: none;
+      text-shadow: 0 0 10px rgba(255, 182, 213, 0.35);
+    }
+
+    .file-tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      color: #ffffff;
+      margin-bottom: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .file-tab span.sparkle {
+      color: #ffd1e6;
+      font-size: 14px;
+    }
+
+    .code-lines {
+      font-size: 13px;
+      line-height: 1.85;
+      color: #e6d5de;
+    }
+
+    .line {
+      display: flex;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .line-num {
+      color: #6b5a63;
+      width: 18px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .comment { color: #8c7a84; font-style: italic; }
+    .keyword { color: #ff9ec7; }
+    .func { color: #ffd6e7; }
+    .string { color: #ffb3d9; }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 14px;
+      background-color: #ffb6d9;
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 0.9s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Dòng chữ tên Vy phát sáng */
+    .dedication {
+      position: fixed;
+      bottom: 6%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.5s ease;
+    }
+
+    .dedication.show {
+      opacity: 1;
+    }
+
+    .dedication h1 {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(28px, 4vw, 44px);
+      color: #fff0f7;
+      text-shadow:
+        0 0 10px #ff85be,
+        0 0 25px #ff4da6,
+        0 0 45px #ff1a8c;
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 768px) {
+      .code-editor {
+        top: 4%;
+        left: 4%;
+        transform: scale(0.82);
+        transform-origin: top left;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="code-editor">
+    <div class="file-tab">
+      <span class="sparkle">✦</span>
+      <span>noel.js</span>
+    </div>
+    <div class="code-lines" id="codeContainer"></div>
+  </div>
+
+  <div class="dedication" id="dedication">
+    <h1>Merry Christmas, Vy ✨</h1>
+  </div>
+
+  <canvas id="scene"></canvas>
+
+  <script>
+    // 1. HIỆU ỨNG GÕ CODE Ở GÓC TRÁI (ĐÃ THAY TÊN THÀNH VY)
+    const codeSnippets = [
+      { num: 1, html: `<span class="comment">// Christmas Eve for Vy</span>` },
+      { num: 2, html: `<span class="keyword">const</span> tree = <span class="keyword">new</span> <span class="func">Pine</span>(<span class="string">"Vy"</span>);` },
+      { num: 3, html: `` },
+      { num: 4, html: `<span class="keyword">const</span> light = gift.<span class="func">open</span>();` },
+      { num: 5, html: `<span class="keyword">await</span> light.<span class="func">spiral</span>();` },
+      { num: 6, html: `<span class="keyword">const</span> dust = light.<span class="func">scatter</span>();` },
+      { num: 7, html: `<span class="keyword">await</span> dust.<span class="func">gather</span>();` },
+      { num: 8, html: `` },
+      { num: 9, html: `tree.<span class="func">formFrom</span>(dust);` },
+      { num: 10, html: `` },
+      { num: 11, html: `<span class="keyword">await</span> dust.<span class="func">trace</span>(ribbon);` },
+      { num: 12, html: `tree.tip = <span class="string">"♥ Vy"</span><span class="cursor"></span>` }
+    ];
+
+    const codeContainer = document.getElementById('codeContainer');
+    codeSnippets.forEach((item, index) => {
+      const div = document.createElement('div');
+      div.className = 'line';
+      div.innerHTML = `<span class="line-num">${item.num}</span><span>${item.html}</span>`;
+      codeContainer.appendChild(div);
+
+      setTimeout(() => {
+        div.classList.add('visible');
+        if (index === codeSnippets.length - 1) {
+          document.getElementById('dedication').classList.add('show');
+        }
+      }, 450 * (index + 1));
+    });
+
+    // 2. CANVAS HIỆU ỨNG CÂY THÔNG HẠT BỤI ÁNH SÁNG 3D
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Hạt sao nền
+    const stars = Array.from({ length: 260 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 1.4 + 0.3,
+      alpha: Math.random(),
+      speed: Math.random() * 0.015 + 0.005
+    }));
+
+    // Hạt cấu tạo cây thông
+    const TREE_PARTICLES = 3400;
+    const treeParticles = [];
+
+    for (let i = 0; i < TREE_PARTICLES; i++) {
+      // t chạy từ 0 (đỉnh) đến 1 (đáy)
+      const t = Math.pow(Math.random(), 0.85);
+      // Tạo các tầng tán lá thông nhấp nhô tự nhiên
+      const tierWave = Math.sin(t * Math.PI * 7) * 0.14 * t;
+      const maxRadius = (t * 0.88 + tierWave);
+      const radius = maxRadius * Math.sqrt(Math.random());
+      const angle = Math.random() * Math.PI * 2;
+
+      // Vị trí ban đầu phân tán ngẫu nhiên rồi tụ lại thành cây
+      treeParticles.push({
+        t,
+        radius,
+        angle,
+        x: (Math.random() - 0.5) * 4,
+        y: (Math.random() - 0.5) * 4,
+        z: (Math.random() - 0.5) * 4,
+        size: Math.random() * 1.9 + 0.6,
+        twinkle: Math.random() * Math.PI * 2,
+        isPink: Math.random() > 0.35
+      });
+    }
+
+    // Dải ruy băng ánh sáng xoắn ốc quanh cây
+    const RIBBON_POINTS = 480;
+    const ribbonPoints = [];
+    for (let i = 0; i < RIBBON_POINTS; i++) {
+      const t = i / RIBBON_POINTS;
+      ribbonPoints.push({
+        t,
+        angle: t * Math.PI * 9.5, // Số vòng xoắn
+        radius: t * 0.94 + 0.03
+      });
+    }
+
+    // Trái tim trên đỉnh cây
+    const HEART_PARTICLES = 180;
+    const heartParticles = [];
+    for (let i = 0; i < HEART_PARTICLES; i++) {
+      const a = (i / HEART_PARTICLES) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(a), 3);
+      const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+      heartParticles.push({
+        hx: hx * 0.0045,
+        hy: hy * 0.0045,
+        size: Math.random() * 1.6 + 0.8
+      });
+    }
+
+    let time = 0;
+    let gatherProgress = 0;
+
+    function project(x, y, z, treeHeight, baseRadius, centerX, topY) {
+      const fov = 700;
+      const zOffset = 2.4;
+      const scale = fov / (fov + z * baseRadius + zOffset * 180);
+      return {
+        x: centerX + x * baseRadius * scale,
+        y: topY + y * treeHeight * scale,
+        scale
+      };
+    }
+
+    function animate() {
+      time += 0.012;
+      if (gatherProgress < 1) {
+        gatherProgress += 0.008;
+      }
+      const ease = 1 - Math.pow(1 - Math.min(gatherProgress, 1), 3);
+
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Vẽ nền sao lấp lánh
+      for (const s of stars) {
+        s.alpha += s.speed;
+        const a = 0.25 + Math.abs(Math.sin(s.alpha)) * 0.75;
+        ctx.fillStyle = `rgba(255, 235, 245, ${a})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const treeHeight = Math.min(height * 0.72, 620);
+      const baseRadius = treeHeight * 0.44;
+      const centerX = width > 768 ? width * 0.56 : width * 0.5;
+      const topY = height * 0.16;
+
+      // Bật chế độ hòa trộn cộng sáng (Additive Blending) tạo hiệu ứng phát quang rực rỡ
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Ánh hào quang hồng dịu phía sau cây
+      const bgGlow = ctx.createRadialGradient(
+        centerX, topY + treeHeight * 0.55, 10,
+        centerX, topY + treeHeight * 0.55, baseRadius * 1.4
+      );
+      bgGlow.addColorStop(0, 'rgba(255, 130, 190, 0.14)');
+      bgGlow.addColorStop(0.5, 'rgba(255, 90, 165, 0.05)');
+      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, width, height);
+
+      // 2. Vẽ các hạt bụi tạo thành thân cây thông
+      for (const p of treeParticles) {
+        const currentAngle = p.angle + time * 0.45;
+        const targetX = Math.cos(currentAngle) * p.radius;
+        const targetY = p.t;
+        const targetZ = Math.sin(currentAngle) * p.radius;
+
+        // Nội suy từ trạng thái phân tán sang tụ thành cây
+        p.x += (targetX - p.x) * (0.04 + ease * 0.08);
+        p.y += (targetY - p.y) * (0.04 + ease * 0.08);
+        p.z += (targetZ - p.z) * (0.04 + ease * 0.08);
+
+        const proj = project(p.x, p.y, p.z, treeHeight, baseRadius, centerX, topY);
+        const depthAlpha = Math.max(0.15, Math.min(1, (1 - p.z) * 0.55));
+        const flicker = 0.7 + 0.3 * Math.sin(time * 3 + p.twinkle);
+        const alpha = depthAlpha * flicker * ease;
+
+        ctx.fillStyle = p.isPink
+          ? `rgba(255, 185, 220, ${alpha})`
+          : `rgba(255, 245, 250, ${alpha})`;
+
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, p.size * proj.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Vẽ dải ruy băng ánh sáng xoắn ốc
+      const visibleRibbonCount = Math.floor(
+        Math.min(1, Math.max(0, (gatherProgress - 0.25) * 1.4)) * RIBBON_POINTS
+      );
+
+      for (let i = 0; i < visibleRibbonCount; i++) {
+        const rp = ribbonPoints[i];
+        const a = rp.angle + time * 0.45;
+        const rx = Math.cos(a) * rp.radius;
+        const ry = rp.t;
+        const rz = Math.sin(a) * rp.radius;
+
+        const proj = project(rx, ry, rz, treeHeight, baseRadius, centerX, topY);
+        // Chỉ làm sáng rực phần ruy băng nằm ở mặt trước cây
+        const frontFactor = rz < 0.25 ? 1 : 0.22;
+
+        // Lõi sáng trắng hồng
+        ctx.fillStyle = `rgba(255, 230, 242, ${0.85 * frontFactor})`;
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, 2.6 * proj.scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Quầng sáng hồng lan tỏa xung quanh dải ruy băng
+        const glowRadius = 11 * proj.scale;
+        const grad = ctx.createRadialGradient(proj.x, proj.y, 0, proj.x, proj.y, glowRadius);
+        grad.addColorStop(0, `rgba(255, 140, 200, ${0.45 * frontFactor})`);
+        grad.addColorStop(1, 'rgba(255, 100, 180, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Vẽ trái tim phát sáng trên đỉnh cây (tree.tip = "♥ Vy")
+      if (gatherProgress > 0.6) {
+        const heartAlpha = Math.min(1, (gatherProgress - 0.6) * 2.5);
+        const pulse = 1 + Math.sin(time * 4) * 0.08;
+
+        for (const hp of heartParticles) {
+          const proj = project(
+            hp.hx * pulse,
+            hp.hy * pulse - 0.035,
+            0,
+            treeHeight,
+            baseRadius,
+            centerX,
+            topY
+          );
+          ctx.fillStyle = `rgba(255, 170, 215, ${0.9 * heartAlpha})`;
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, hp.size * proj.scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
